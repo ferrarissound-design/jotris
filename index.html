@@ -10,15 +10,16 @@
     <meta name="apple-mobile-web-app-title" content="JOTRIS" />
     <link rel="manifest" href="manifest.json" />
     <link rel="apple-touch-icon" href="jo2.jpg" />
-    <link rel="stylesheet" href="style.css?v=13" />
+    <link rel="stylesheet" href="style.css?v=14" />
   </head>
   <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
     <main class="app">
       <section id="title-screen" class="screen active" aria-label="タイトル画面">
         <h1 class="title logo-word" aria-label="JOTRIS">
-          <span class="logo-letter j">J</span><span class="logo-letter o">O</span><span class="logo-letter t">T</span><span class="logo-letter r">R</span><span class="logo-letter i">I</span><span class="logo-letter s">S</span>
+          <canvas id="wordmark" width="1080" height="210">JOTRIS</canvas>
         </h1>
-        <p class="start-hint">タップしてスタート</p>
+        <button type="button" class="start-hint">▶　タップしてスタート</button>
         <button id="help-btn" class="secondary-btn help-btn" type="button">遊び方</button>
       </section>
 
@@ -42,7 +43,7 @@
             <canvas id="hold" width="120" height="120" aria-label="ホールド中のブロック"></canvas>
             <p class="panel-title">NEXT</p>
             <canvas id="next" width="120" height="360" aria-label="次のブロック"></canvas>
-            <button id="restart-btn" class="secondary-btn" type="button">リスタート (R)</button>
+            <button id="restart-btn" class="secondary-btn" type="button">リスタート</button>
             <button id="pause-btn" class="secondary-btn" type="button">一時停止</button>
             <button id="title-btn" class="secondary-btn" type="button">タイトルへ</button>
           </aside>
@@ -103,6 +104,7 @@
     <audio id="bgm" src="BGM.mp3" loop preload="auto"></audio>
     <audio id="se-line-1" src="Shikoku.mp3" preload="auto"></audio>
     <audio id="se-line-2" src="Zundamon_1780555126505.mp3" preload="auto"></audio>
-    <script src="main.js?v=7"></script>
+    <script src="scene.js"></script>
+    <script src="main.js?v=8"></script>
   </body>
 </html>
