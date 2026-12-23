@@ -6,13 +6,13 @@ const ROWS = 20;
 const BLOCK = 30;
 
 const COLORS = {
-  I: '#00f0f0',
-  O: '#f0f000',
-  T: '#a000f0',
-  S: '#00f000',
-  Z: '#f00000',
-  J: '#2040f0',
-  L: '#f08a00',
+  I: '#16e4ff',
+  O: '#ffdf37',
+  T: '#c15aff',
+  S: '#32ed98',
+  Z: '#ff426d',
+  J: '#477aff',
+  L: '#ff9131',
 };
 
 const SHAPES = {
@@ -372,19 +372,18 @@ function holdPiece() {
   }
 }
 
+function drawPreview(ctx, shape, type, centerY, size) {
+  const rows = shape.filter(row => row.some(Boolean));
+  const left = (ctx.canvas.width / size - rows[0].length) / 2;
+  const top = centerY / size - rows.length / 2;
+  rows.forEach((row,y) => row.forEach((value,x) => {
+    if (value) drawCell(ctx, x+left, y+top, COLORS[type], size);
+  }));
+}
+
 function drawHold() {
   holdCtx.clearRect(0, 0, holdCanvas.width, holdCanvas.height);
-  if (!state.hold) return;
-  const size = 24;
-  const matrix = SHAPES[state.hold];
-  const offsetX = Math.floor((holdCanvas.width / size - matrix[0].length) / 2);
-  const offsetY = Math.floor((holdCanvas.height / size - matrix.length) / 2);
-  const color = COLORS[state.hold];
-  matrix.forEach((row, y) => {
-    row.forEach((value, x) => {
-      if (value) drawCell(holdCtx, x + offsetX, y + offsetY, color, size);
-    });
-  });
+  if (state.hold) drawPreview(holdCtx, SHAPES[state.hold], state.hold, 60, 25);
 }
 
 function togglePause() {
@@ -534,29 +533,62 @@ function saveHighScore() {
   }
 }
 
+// Cache bevels at 2x resolution, shared by the logo, board and previews.
+const tiles = new Map();
 function drawCell(ctx, x, y, color, size) {
-  const px = x * size;
-  const py = y * size;
-  const gap = 1;
-  const b = Math.round(size * 0.14);
-  const inner = size - gap * 2;
-
-  ctx.fillStyle = color;
-  ctx.fillRect(px + gap, py + gap, inner, inner);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.42)';
-  ctx.fillRect(px + gap, py + gap, inner, b);
-  ctx.fillRect(px + gap, py + gap, b, inner);
-
-  ctx.fillStyle = 'rgba(0,0,0,0.32)';
-  ctx.fillRect(px + gap, py + size - gap - b, inner, b);
-  ctx.fillRect(px + size - gap - b, py + gap, b, inner);
+  if (!tiles.has(color)) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 60;
+    const g = tile.getContext('2d');
+    function face(inset, radius, stops) {
+      const gradient = g.createLinearGradient(0,inset,0,60-inset);
+      stops.forEach((c,i) => gradient.addColorStop(i/(stops.length-1),c));
+      g.fillStyle = gradient;
+      g.beginPath();
+      g.roundRect(inset,inset,60-inset*2,60-inset*2,radius);
+      g.fill();
+    }
+    face(1,9,[color,color]);
+    face(1,9,['#ffffffcc','#ffffff29','#15053199','#12042dc9']);
+    face(6,6,[color,color]);
+    face(6,6,['#ffffff66','#ffffff00','#17003733']);
+    g.fillStyle = '#ffffffad';
+    g.fillRect(11,6,33,2);
+    g.fillRect(6,11,2,10);
+    g.fillStyle = color;
+    g.fillRect(11,55,38,2);
+    tiles.set(color,tile);
+  }
+  ctx.drawImage(tiles.get(color), x*size, y*size, size, size);
 }
 
+function drawLogo() {
+  const ctx = document.getElementById('wordmark').getContext('2d');
+  const letters = [
+    ['Z','11111','00011','00011','00011','11011','11011','01110'],
+    ['L','01110','11011','11011','11011','11011','11011','01110'],
+    ['O','11111','11111','00100','00100','00100','00100','00100'],
+    ['S','11110','11011','11011','11110','11100','11011','11011'],
+    ['I','11111','11111','00100','00100','00100','11111','11111'],
+    ['T','01111','11000','11000','01110','00011','00011','11110'],
+  ];
+  letters.forEach(([type,...rows],i) => rows.forEach((row,y) => {
+    [...row].forEach((bit,x) => {
+      if (bit==='1') drawCell(ctx, .5+i*6+x, y, COLORS[type], 30);
+    });
+  }));
+}
+drawLogo();
+
+const boardWidth = COLS * BLOCK;
+const boardHeight = ROWS * BLOCK;
+boardCanvas.width = boardWidth * 2;
+boardCanvas.height = boardHeight * 2;
+boardCtx.scale(2,2);
+
 function drawBoard() {
-  boardCtx.clearRect(0, 0, boardCanvas.width, boardCanvas.height);
-  boardCtx.fillStyle = '#060c1e';
-  boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+  // The static grid lives behind the transparent canvas in CSS.
+  boardCtx.clearRect(0, 0, boardWidth, boardHeight);
 
   state.board.forEach((row, y) => {
     row.forEach((cell, x) => {
@@ -580,10 +612,12 @@ function drawBoard() {
           boardCtx.globalAlpha = 0.18;
           boardCtx.fillStyle = COLORS[state.piece.type];
           boardCtx.fillRect(px + 1, py + 1, BLOCK - 2, BLOCK - 2);
-          boardCtx.globalAlpha = 0.65;
+          boardCtx.globalAlpha = 0.93;
           boardCtx.strokeStyle = COLORS[state.piece.type];
           boardCtx.lineWidth = 2;
-          boardCtx.strokeRect(px + 2, py + 2, BLOCK - 4, BLOCK - 4);
+          boardCtx.beginPath();
+          boardCtx.roundRect(px + 2, py + 2, BLOCK - 4, BLOCK - 4, 4);
+          boardCtx.stroke();
         }
       });
     });
@@ -608,12 +642,19 @@ function drawBoard() {
   if (!state.gameOver && state.lineEffect && state.lineEffect.timer > 0) {
     const progress = state.lineEffect.timer / 500;
     state.lineEffect.rows.forEach(rowY => {
-      boardCtx.fillStyle = `rgba(255, 255, 255, ${progress * 0.75})`;
-      boardCtx.fillRect(0, rowY * BLOCK, boardCanvas.width, BLOCK);
+      const beam = boardCtx.createLinearGradient(0,0,boardWidth,0);
+      beam.addColorStop(0, '#68faff');
+      beam.addColorStop(.5, '#fff');
+      beam.addColorStop(1, '#ff76e2');
+      boardCtx.fillStyle = beam;
+      boardCtx.globalAlpha = progress;
+      const height = BLOCK * progress;
+      boardCtx.fillRect(0, (rowY+.5)*BLOCK-height/2, boardWidth, height);
+      boardCtx.globalAlpha = 1;
     });
     // ラベルが長い場合（B2B / T-SPIN / PERFECT CLEAR 等）は盤面幅に収まるよう縮小
     let fontSize = Math.round(BLOCK * 1.3);
-    const maxWidth = boardCanvas.width - 16;
+    const maxWidth = boardWidth - 16;
     boardCtx.font = `bold ${fontSize}px "Segoe UI", sans-serif`;
     while (fontSize > 12 && boardCtx.measureText(state.lineEffect.label).width > maxWidth) {
       fontSize -= 2;
@@ -626,23 +667,23 @@ function drawBoard() {
     boardCtx.textAlign = 'center';
     boardCtx.textBaseline = 'middle';
     const centerY = state.lineEffect.combo >= 2
-      ? boardCanvas.height / 2 - fontSize * 0.6
-      : boardCanvas.height / 2;
-    boardCtx.fillText(state.lineEffect.label, boardCanvas.width / 2, centerY);
+      ? boardHeight / 2 - fontSize * 0.6
+      : boardHeight / 2;
+    boardCtx.fillText(state.lineEffect.label, boardWidth / 2, centerY);
     if (state.lineEffect.combo >= 2) {
       boardCtx.fillStyle = '#ff4dff';
       boardCtx.shadowColor = '#ff4dff';
       boardCtx.font = `bold ${Math.round(fontSize * 0.75)}px "Segoe UI", sans-serif`;
-      boardCtx.fillText(`COMBO x${state.lineEffect.combo}`, boardCanvas.width / 2, centerY + fontSize * 1.2);
+      boardCtx.fillText(`COMBO x${state.lineEffect.combo}`, boardWidth / 2, centerY + fontSize * 1.2);
     }
     boardCtx.shadowBlur = 0;
     boardCtx.globalAlpha = 1;
   }
 
   if (state.gameOver) {
-    const cx = boardCanvas.width / 2;
+    const cx = boardWidth / 2;
     boardCtx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-    boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+    boardCtx.fillRect(0, 0, boardWidth, boardHeight);
     boardCtx.textAlign = 'center';
     boardCtx.textBaseline = 'middle';
 
@@ -668,8 +709,8 @@ function drawBoard() {
     boardCtx.fillText(String(state.highScore), cx, 338);
 
     if (state.newRecord) {
-      boardCtx.fillStyle = '#f0f000';
-      boardCtx.shadowColor = '#f0f000';
+      boardCtx.fillStyle = '#ffdf37';
+      boardCtx.shadowColor = '#ffdf37';
       boardCtx.shadowBlur = 16;
       boardCtx.font = 'bold 20px "Segoe UI", sans-serif';
       boardCtx.fillText('★ NEW RECORD! ★', cx, 378);
@@ -684,23 +725,15 @@ function drawBoard() {
   } else if (state.paused) {
     // 一時停止中は盤面を隠す（覗き見防止）。メニューはHTMLオーバーレイで表示
     boardCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-    boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+    boardCtx.fillRect(0, 0, boardWidth, boardHeight);
   }
 }
 
 function drawNext() {
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const size = 20;
   const sectionH = nextCanvas.height / 3;
   state.nextQueue.forEach((piece, i) => {
-    const matrix = piece.shape;
-    const offsetX = Math.floor((nextCanvas.width / size - matrix[0].length) / 2);
-    const offsetY = Math.round((i * sectionH + (sectionH - matrix.length * size) / 2) / size);
-    matrix.forEach((row, y) => {
-      row.forEach((value, x) => {
-        if (value) drawCell(nextCtx, x + offsetX, y + offsetY, COLORS[piece.type], size);
-      });
-    });
+    drawPreview(nextCtx, piece.shape, piece.type, (i+.5)*sectionH, 25);
   });
 }
 

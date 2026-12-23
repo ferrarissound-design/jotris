@@ -1,12 +1,13 @@
 // JOTRIS service worker: アセットをキャッシュしてオフラインでも遊べるようにする
 // アセットを更新したら CACHE_NAME のバージョンを上げること
 
-const CACHE_NAME = 'jotris-v2';
+const CACHE_NAME = 'jotris-v3';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=13',
-  './main.js?v=7',
+  './style.css?v=14',
+  './scene.js',
+  './main.js?v=8',
   './manifest.json',
   './BGM.mp3',
   './Shikoku.mp3',
@@ -27,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('jotris-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
